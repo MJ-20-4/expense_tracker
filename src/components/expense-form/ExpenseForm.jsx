@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import { MDCTextfield } from "@material/textfield/dist/mdc.textfield.js";
 import { MDCDialog } from "@material/dialog/dist/mdc.dialog.js";
+import { formatDateInputValue } from "../../sheets";
 
 import "@material/form-field/dist/mdc.form-field.css";
 import "@material/select/dist/mdc.select.css";
@@ -142,7 +143,7 @@ class ExpenseForm extends Component {
               value={this.props.expense.date}
               onChange={this.handleInputChange}
               type="date"
-              max={new Date().toISOString().split('T')[0]}
+              max={formatDateInputValue()}
               required
             />
             <label className="mdc-textfield__label">Date</label>

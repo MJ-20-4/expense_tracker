@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
+import { monthlyTotalFormulas } from "./sheets";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -49,6 +50,7 @@ it("loads empty sheet ranges without crashing", async () => {
       sheets: {
         spreadsheets: {
           values: {
+            batchUpdate: vi.fn().mockResolvedValue({}),
             batchGet: vi.fn().mockResolvedValue({
               result: { valueRanges: [{}, {}, {}, {}, {}] }
             })
@@ -76,6 +78,55 @@ it("loads empty sheet ranges without crashing", async () => {
     if (mounted) {
       act(() => root.unmount());
     }
+    window.gapi = originalGapi;
+  }
+});
+
+it("sets current and previous month totals formulas when connecting a sheet", async () => {
+  const originalGapi = window.gapi;
+  const appRef = React.createRef();
+  const div = document.createElement("div");
+  const root = createRoot(div);
+  const batchUpdate = vi.fn().mockResolvedValue({});
+  window.gapi = {
+    client: {
+      sheets: {
+        spreadsheets: {
+          get: vi.fn().mockResolvedValue({
+            result: {
+              properties: { title: "Test expenses" },
+              sheets: ["Data", "Expenses", "Current", "Previous"].map(title => ({
+                properties: { title }
+              }))
+            }
+          }),
+          values: {
+            batchUpdate,
+            batchGet: vi.fn().mockResolvedValue({
+              result: { valueRanges: [{}, {}, {}, { values: [[0]] }, { values: [[0]] }] }
+            })
+          }
+        }
+      }
+    }
+  };
+
+  try {
+    await act(async () => root.render(<App ref={appRef} />));
+    await act(async () => {
+      await appRef.current.connectSpreadsheet("test-spreadsheet", "Test expenses");
+    });
+
+    expect(batchUpdate).toHaveBeenCalledWith({
+      spreadsheetId: "test-spreadsheet",
+      valueInputOption: "USER_ENTERED",
+      data: [
+        { range: "Current!H1", values: [[monthlyTotalFormulas.current]] },
+        { range: "Previous!H1", values: [[monthlyTotalFormulas.previous]] }
+      ]
+    });
+  } finally {
+    act(() => root.unmount());
     window.gapi = originalGapi;
   }
 });
@@ -130,6 +181,7 @@ it("fills missing expense cells with safe values", async () => {
       sheets: {
         spreadsheets: {
           values: {
+            batchUpdate: vi.fn().mockResolvedValue({}),
             batchGet: vi.fn().mockResolvedValue({
               result: {
                 valueRanges: [

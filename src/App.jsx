@@ -3,6 +3,8 @@ import { ExpenseList, ExpenseForm, LoadingBar } from "./components/index";
 import {
   extractSpreadsheetId,
   findMissingSheetNames,
+  formatDateInputValue,
+  monthlyTotalFormulas,
   normalizeExpenseDate,
   requiredSheetNames
 } from "./sheets";
@@ -482,17 +484,13 @@ class App extends Component {
       if (missingTabs.includes("Current")) {
         updates.push({
           range: "Current!H1",
-          values: [[
-            '=SUMIFS(Expenses!E2:E, Expenses!A2:A, ">="&DATE(YEAR(TODAY()),MONTH(TODAY()),1), Expenses!A2:A, "<"&EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),1))'
-          ]]
+          values: [[monthlyTotalFormulas.current]]
         });
       }
       if (missingTabs.includes("Previous")) {
         updates.push({
           range: "Previous!H1",
-          values: [[
-            '=SUMIFS(Expenses!E2:E, Expenses!A2:A, ">="&EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),-1), Expenses!A2:A, "<"&DATE(YEAR(TODAY()),MONTH(TODAY()),1))'
-          ]]
+          values: [[monthlyTotalFormulas.previous]]
         });
       }
       if (updates.length) {
@@ -596,15 +594,11 @@ class App extends Component {
             },
             {
               range: "Current!H1",
-              values: [[
-                '=SUMIFS(Expenses!E2:E, Expenses!A2:A, ">="&DATE(YEAR(TODAY()),MONTH(TODAY()),1), Expenses!A2:A, "<"&EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),1))'
-              ]]
+              values: [[monthlyTotalFormulas.current]]
             },
             {
               range: "Previous!H1",
-              values: [[
-                '=SUMIFS(Expenses!E2:E, Expenses!A2:A, ">="&EDATE(DATE(YEAR(TODAY()),MONTH(TODAY()),1),-1), Expenses!A2:A, "<"&DATE(YEAR(TODAY()),MONTH(TODAY()),1))'
-              ]]
+              values: [[monthlyTotalFormulas.previous]]
             }
           ]
         })
@@ -790,11 +784,7 @@ class App extends Component {
       expense: {
         amount: "",
         description: "",
-        date: `${now.getFullYear()}-${now.getMonth() < 9
-          ? "0" + (now.getMonth() + 1)
-          : now.getMonth() + 1}-${now.getDate() < 10
-          ? "0" + now.getDate()
-          : now.getDate()}`,
+        date: formatDateInputValue(now),
         category: this.state.categories[0],
         account: this.state.accounts[0]
       }
@@ -854,19 +844,29 @@ class App extends Component {
     }
 
     return this.withTokenRefresh(() =>
-      window.gapi.client.sheets.spreadsheets.values.batchGet({
+      window.gapi.client.sheets.spreadsheets.values.batchUpdate({
         spreadsheetId: this.state.spreadsheetId,
-        valueRenderOption: "UNFORMATTED_VALUE",
-        dateTimeRenderOption: "SERIAL_NUMBER",
-        ranges: [
-          "Data!A2:A50",
-          "Data!E2:E50",
-          "Expenses!A2:F",
-          "Current!H1",
-          "Previous!H1"
+        valueInputOption: "USER_ENTERED",
+        data: [
+          { range: "Current!H1", values: [[monthlyTotalFormulas.current]] },
+          { range: "Previous!H1", values: [[monthlyTotalFormulas.previous]] }
         ]
       })
     )
+      .then(() => this.withTokenRefresh(() =>
+        window.gapi.client.sheets.spreadsheets.values.batchGet({
+          spreadsheetId: this.state.spreadsheetId,
+          valueRenderOption: "UNFORMATTED_VALUE",
+          dateTimeRenderOption: "SERIAL_NUMBER",
+          ranges: [
+            "Data!A2:A50",
+            "Data!E2:E50",
+            "Expenses!A2:F",
+            "Current!H1",
+            "Previous!H1"
+          ]
+        })
+      ))
       .then(response => {
         const valueRanges = response.result.valueRanges;
         const accounts = (valueRanges[0].values || []).map(
