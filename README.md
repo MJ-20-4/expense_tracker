@@ -11,17 +11,46 @@ their financial information. The app is a static site with no backend.
 - Pick an existing spreadsheet or create a personal expense tracker.
 - Install the app as a Progressive Web App on supported devices.
 
+## Screenshots
+
+These screenshots were captured from the local app using mock Google API
+responses and sample-only data. They do not show or modify a real account or
+spreadsheet.
+
+| Sign in | Connect a spreadsheet |
+| --- | --- |
+| <img src="./doc/screenshots/sign-in.png" width="440" alt="Expense Tracker sign-in screen"> | <img src="./doc/screenshots/connect-spreadsheet.png" width="440" alt="Choose or create a Google spreadsheet"> |
+
+| Expense dashboard (desktop) | Expense dashboard (mobile) |
+| --- | --- |
+| <img src="./doc/screenshots/expenses-dashboard.png" width="440" alt="Desktop monthly totals and recent expenses"> | <img src="./doc/screenshots/expenses-mobile.png" width="220" alt="Mobile expense dashboard"> |
+
+| Add an expense | Edit an expense |
+| --- | --- |
+| <img src="./doc/screenshots/add-expense.png" width="440" alt="Form for adding an expense"> | <img src="./doc/screenshots/edit-expense.png" width="440" alt="Form for editing or deleting an expense"> |
+
+| Privacy Policy | Terms of Service |
+| --- | --- |
+| <img src="./doc/screenshots/privacy-policy.png" width="440" alt="Public privacy policy page"> | <img src="./doc/screenshots/terms-of-service.png" width="440" alt="Public terms of service page"> |
+
 ## Google Cloud setup
 
 1. Enable the Google Sheets API and Google Picker API in a Google Cloud project.
 2. Configure an OAuth 2.0 Web application client. Add the local and deployed
    origins to its authorized JavaScript origins.
-3. Keep the OAuth consent screen in **Testing** and add your Google account as a
-   test user.
+3. Configure the OAuth consent screen for an **External** audience. While
+   developing, keep it in **Testing** and add the accounts that need access as
+   test users.
 4. Create an API key restricted to the Picker API and to the app's local and
    deployed web origins. The API key is public in a browser app; restrict it as
    described.
 5. Use the Cloud project number as `VITE_GOOGLE_APP_ID`.
+
+The deployed app is currently in production but has not completed Google OAuth
+verification. Unknown Google accounts can attempt to use it, but Google may
+show an unverified-app warning and currently applies a 100-user lifetime cap
+for this app's unapproved Drive access. Publishing is not the same as
+verification; follow Google's review process to remove applicable restrictions.
 
 The app requests the `drive.file` scope. Google Picker lets each signed-in user
 choose a spreadsheet the app can access, and the app can create a new one for
@@ -95,8 +124,10 @@ To deploy on Netlify:
    as Netlify environment variables for the production build.
 4. Add the deployed site origin to the OAuth client's authorized JavaScript
    origins and to the API key's website restrictions.
-5. Keep the OAuth consent screen in Testing mode and add your Google account as
-   a test user.
+5. In Google Auth Platform, choose an External audience. For restricted
+   testing, use Testing status and add test-user accounts. For public access,
+   publish the app and check the Audience and Verification Center pages for any
+   unverified-app warning or user-cap restrictions.
 
 The app's public home page and privacy policy are hosted at the deployed site;
 the privacy policy is available at `/privacy.html` and the terms at `/terms.html`.

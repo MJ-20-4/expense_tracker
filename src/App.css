@@ -14,8 +14,9 @@ button.mdc-toolbar__icon {
   cursor: pointer;
 }
 .toolbar-adjusted-content {
-  min-height: calc(100vh - 150px);
-  margin-top: 64px;
+  min-height: calc(100vh - 70px);
+  margin-top: 80px;
+  box-sizing: border-box;
 }
 .mdc-card {
   margin: 1rem auto;
