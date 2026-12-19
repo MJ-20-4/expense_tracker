@@ -4,6 +4,12 @@ A mobile-friendly expense tracker built with React. It stores data in a Google
 Spreadsheet that each signed-in user connects to, so users control access to
 their financial information. The app is a static site with no backend.
 
+## Live app
+
+Try the deployed app at [expenses-tracker-mj20.netlify.app](https://expenses-tracker-mj20.netlify.app).
+Google sign-in is in production but has not completed OAuth verification, so
+Google may show an unverified-app warning and applies its unverified-user cap.
+
 ## Features
 
 - Track expenses across multiple accounts and categories.
