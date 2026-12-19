@@ -1,96 +1,112 @@
 # Expenses
 
 A mobile-friendly expense tracker built with React. It stores data in a Google
-Spreadsheet that you own, so you control access to your financial information.
+Spreadsheet that each signed-in user connects to, so users control access to
+their financial information. The app is a static site with no backend.
 
 ## Features
 
 - Track expenses across multiple accounts and categories.
 - Review recent expenses and current/previous month totals.
+- Pick an existing spreadsheet or create a personal expense tracker.
 - Install the app as a Progressive Web App on supported devices.
-- Use a Google Spreadsheet as the data store.
 
-## Requirements
+## Google Cloud setup
 
-- Node.js and npm
-- A Google Cloud OAuth 2.0 Web application client ID
-- A Google Spreadsheet set up with the tabs and cells described below
+1. Enable the Google Sheets API and Google Picker API in a Google Cloud project.
+2. Configure an OAuth 2.0 Web application client. Add the local and deployed
+   origins to its authorized JavaScript origins.
+3. Keep the OAuth consent screen in **Testing** and add your Google account as a
+   test user.
+4. Create an API key restricted to the Picker API and to the app's local and
+   deployed web origins. The API key is public in a browser app; restrict it as
+   described.
+5. Use the Cloud project number as `VITE_GOOGLE_APP_ID`.
 
-The app uses the Google Sheets API in the browser. Enable the Google Sheets API
-in your Google Cloud project and configure the OAuth client's authorized
-JavaScript origins for your local and deployed app URLs.
-
-Create a spreadsheet with these tabs:
-
-| Tab | Required data |
-| --- | --- |
-| `Data` | Account names in column A from row 2; category names in column E from row 2 |
-| `Expenses` | Expense rows in columns A-E: date, description, account, category, amount |
-| `Current` | Current-month total in cell H1 |
-| `Previous` | Previous-month total in cell H1 |
-
-The `Current!H1` and `Previous!H1` cells can contain formulas that calculate
-totals from your `Expenses` tab.
+The app requests the `drive.file` scope. Google Picker lets each signed-in user
+choose a spreadsheet the app can access, and the app can create a new one for
+them. It does not use a build-time spreadsheet ID.
 
 ## Run locally
 
-1. Install dependencies:
+1. Install the locked dependencies:
 
    ```sh
-   npm install
+   npm ci
    ```
 
-2. Create your local environment file:
+2. Create the local environment file and set its values:
 
    ```sh
    cp .env.example .env
    ```
 
-3. Set `REACT_APP_GOOGLE_CLIENT_ID` to your OAuth client ID and
-   `REACT_APP_SHEET_ID` to the ID in your spreadsheet URL in `.env`.
-4. Start the development server:
+   Set `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, and
+   `VITE_GOOGLE_APP_ID` in `.env`.
+3. Start the development server:
 
    ```sh
    npm start
    ```
 
-The app is available at `http://localhost:3000`. Add that origin to your OAuth
-client's authorized JavaScript origins.
+The app is available at `http://localhost:5173`. Add that origin to the OAuth
+client's authorized JavaScript origins and to the API key's website
+restrictions.
 
-## Build and deploy
+## Spreadsheet setup
 
-Create a production build with:
+Choose **Choose a spreadsheet** to select an existing spreadsheet using Google
+Picker. It must contain tabs named `Data`, `Expenses`, `Current`, and
+`Previous`. If any are missing, the app lists the missing tabs and can add them
+with the expected headers and formulas.
+
+Choose **Create a new sheet for me** to create and initialize a spreadsheet
+named `Expenses tracker`, with sample accounts and categories. Each connected
+spreadsheet ID is saved in local storage under the signed-in Google account's
+identity. The access token is never saved. Signing out clears the in-memory
+expense data but keeps the account's saved spreadsheet choice.
+
+Expense dates are requested from Sheets as unformatted values with
+`SERIAL_NUMBER` date rendering. The app converts Sheets serial dates (based on
+1899-12-30) into `yyyy-mm-dd` for the date input and displays them as
+`dd/mm/yyyy`. New spreadsheets format the Expenses date column as `yyyy-mm-dd`.
+Invalid date values display as empty instead of throwing.
+
+## Build, test, and deploy to Netlify
+
+Install dependencies and run the test suite before building:
 
 ```sh
+npm ci
+npm test
 npm run build
 ```
 
-The generated static site is in `build/`. The `REACT_APP_*` settings are
-embedded in the build at build time, so provide the two values in your hosting
-provider's build environment before building. Configure the deployed URL as an
-authorized JavaScript origin in Google Cloud.
+The Vite production build is written to `build/`. Its relative asset base,
+manifest icon paths, and service-worker URL support deployment below a
+subpath.
 
-Environment variables in a browser app are visible to users after building.
-Only use a public OAuth client ID and a spreadsheet that you intend this app to
-access; never put passwords, private keys, or other server-side secrets in these
-variables. Keep your local `.env` file out of Git.
+To deploy on Netlify:
 
-## Publish as a new GitHub repository
+1. Push the repository to GitHub and import it as a new Netlify site.
+2. Use the build command `npm ci && npm run build` and publish directory `build`
+   (also configured in `netlify.toml`).
+3. Add `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, and `VITE_GOOGLE_APP_ID`
+   as Netlify environment variables for the production build.
+4. Add the deployed site origin to the OAuth client's authorized JavaScript
+   origins and to the API key's website restrictions.
+5. Keep the OAuth consent screen in Testing mode and add your Google account as
+   a test user.
 
-Create an empty repository on GitHub, then run these commands from this project
-directory, replacing the URL with your repository's URL:
+The app's public home page and privacy policy are hosted at the deployed site;
+the privacy policy is available at `/privacy.html` and the terms at `/terms.html`.
+Google requires domain ownership verification and may require OAuth app
+verification before users outside the test-user list can authorize access.
 
-```sh
-git init -b main
-git add .
-git commit -m "Initial project"
-git remote add origin https://github.com/<YOUR-USERNAME>/<YOUR-REPOSITORY>.git
-git push -u origin main
-```
-
-The repository ignores `node_modules`, build output, and local environment
-files. After publishing, configure the same environment variables in your
-hosting provider's build settings.
+The `VITE_*` values are embedded in the static build and visible to users. Only
+use a public OAuth client ID and a restricted API key; never put passwords,
+private keys, or other server-side secrets in these variables. Keep `.env` out
+of Git.
 
 ## License
 

@@ -1,6 +1,11 @@
 body {
   margin: 0;
   padding: 0;
-  font-family: sans-serif;
-  background-image: url("imagie.png");
+  min-width: 320px;
+  color: #25332f;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(80,210,157,.14), transparent 24rem),
+    radial-gradient(circle at 85% 80%, rgba(32,177,214,.10), transparent 28rem),
+    #f6f9f7;
 }

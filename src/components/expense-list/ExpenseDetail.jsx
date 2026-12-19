@@ -1,10 +1,10 @@
 import React, { Component } from "react";
 import ExpenseIcon from "./ExpenseIcon";
+import { formatExpenseDate } from "../../sheets";
 
 export default class ExpenseDetail extends Component {
   formatDate(date) {
-    const dateParts = date.split("-");
-    return `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+    return formatExpenseDate(date);
   }
 
   render() {

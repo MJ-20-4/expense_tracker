@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import ExpenseDetail from "./ExpenseDetail.js"
+import ExpenseDetail from "./ExpenseDetail";
 import "@material/list/dist/mdc.list.css";
 import "./ExpenseList.css";
 
